@@ -3,34 +3,8 @@ class Chatbot {
         this.messageInput = document.getElementById('messageInput');
         this.sendButton = document.getElementById('sendButton');
         this.chatMessages = document.getElementById('chatMessages');
-        
-        // Fixed bot responses for different types of messages
-        this.botResponses = {
-            greetings: [
-                "Hello! Welcome to the Macintosh experience.",
-                "Greetings, user! System ready for interaction.",
-                "Welcome to System 7.0. How may I assist you?",
-                "Hello there! The Macintosh is at your service."
-            ],
-            questions: [
-                "That's an interesting inquiry. Let me process that...",
-                "I'd be happy to help with that request.",
-                "Excellent question! Here's what I can tell you...",
-                "I need more information to process that query."
-            ],
-            thanks: [
-                "You're welcome! Is there anything else you need?",
-                "My pleasure! The Macintosh is here to help.",
-                "Glad I could assist! Ready for your next command.",
-                "Anytime! That's what I'm here for."
-            ],
-            default: [
-                "I'm processing your input. Please continue...",
-                "That's interesting data. Tell me more.",
-                "I'm here to assist with your computing needs.",
-                "The Macintosh is ready for your next instruction."
-            ]
-        };
+        this.sessionId = null;
+        this.isProcessing = false;
         
         this.initializeEventListeners();
         this.addWelcomeMessage();
@@ -68,9 +42,9 @@ class Chatbot {
         this.addMessage(welcomeMessage);
     }
     
-    sendMessage() {
+    async sendMessage() {
         const message = this.messageInput.value.trim();
-        if (!message) return;
+        if (!message || this.isProcessing) return;
         
         // Add user message
         this.addMessage({
@@ -83,37 +57,55 @@ class Chatbot {
         
         // Show typing indicator
         this.showTypingIndicator();
+        this.isProcessing = true;
+        this.sendButton.disabled = true;
         
-        // Simulate bot thinking time
-        setTimeout(() => {
+        try {
+            // Send message to backend
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    sessionId: this.sessionId
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to get response');
+            }
+            
+            // Store session ID for future requests
+            this.sessionId = data.sessionId;
+            
+            // Hide typing indicator
             this.hideTypingIndicator();
-            this.generateBotResponse(message);
-        }, 1000 + Math.random() * 1000); // Random delay between 1-2 seconds
+            
+            // Add bot response
+            this.addMessage({
+                type: 'bot',
+                content: data.response
+            });
+            
+        } catch (error) {
+            console.error('Error sending message:', error);
+            this.hideTypingIndicator();
+            
+            // Show error message
+            this.addMessage({
+                type: 'bot',
+                content: `System Error: ${error.message}. Please check your connection and try again.`
+            });
+        } finally {
+            this.isProcessing = false;
+            this.sendButton.disabled = false;
+        }
     }
     
-    generateBotResponse(userMessage) {
-        const lowerMessage = userMessage.toLowerCase();
-        let responseType = 'default';
-        
-        // Simple keyword matching for response selection
-        if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
-            responseType = 'greetings';
-        } else if (lowerMessage.includes('?') || lowerMessage.includes('what') || lowerMessage.includes('how') || lowerMessage.includes('why')) {
-            responseType = 'questions';
-        } else if (lowerMessage.includes('thank') || lowerMessage.includes('thanks')) {
-            responseType = 'thanks';
-        }
-        
-        // Get random response from appropriate category
-        const responses = this.botResponses[responseType];
-        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-        
-        // Add bot response
-        this.addMessage({
-            type: 'bot',
-            content: randomResponse
-        });
-    }
     
     addMessage(messageData) {
         const messageElement = document.createElement('div');
@@ -176,25 +168,11 @@ class Chatbot {
         this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
     }
     
-    // Utility method to add custom bot responses
-    addCustomResponse(category, responses) {
-        if (Array.isArray(responses)) {
-            this.botResponses[category] = responses;
-        }
-    }
 }
 
 // Initialize chatbot when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     const chatbot = new Chatbot();
-    
-    // Example of adding custom responses
-    chatbot.addCustomResponse('system', [
-        "System resources are optimal.",
-        "Memory allocation successful.",
-        "Disk space available: 1.44MB",
-        "Ready for next command."
-    ]);
     
     // Make chatbot globally accessible for debugging
     window.chatbot = chatbot;

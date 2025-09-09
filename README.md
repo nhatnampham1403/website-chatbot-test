@@ -1,75 +1,138 @@
-# Web Chatbot
+# Website Chatbot NAM
 
-A modern, responsive web chatbot built with vanilla HTML, CSS, and JavaScript. Features a beautiful UI with smooth animations and fixed bot responses.
+A retro Macintosh-style chatbot interface with OpenAI integration, built with Node.js, Express, and modern web technologies.
 
 ## Features
 
-- 🎨 **Modern Design**: Clean, gradient-based UI with smooth animations
-- 📱 **Responsive**: Works perfectly on desktop and mobile devices
-- 🤖 **Smart Responses**: Context-aware responses based on message content
-- ⌨️ **Keyboard Support**: Send messages with Enter key
-- 💬 **Real-time Chat**: Instant message display with typing indicators
-- 🎭 **Personality**: Different response categories (greetings, questions, thanks, etc.)
+- Classic Macintosh System 7.0 aesthetic
+- OpenAI GPT-3.5-turbo integration
+- Real-time conversation with AI
+- Session-based conversation storage
+- Responsive design
+- Animated typing indicators
+- Retro computing theme
+- RESTful API endpoints
 
-## Files
+## Setup Instructions
 
-- `index.html` - Main HTML structure
-- `styles.css` - Modern CSS styling with gradients and animations
-- `script.js` - Chatbot functionality and logic
-- `README.md` - This documentation file
+### Prerequisites
 
-## How to Use
+- Node.js (v14 or higher)
+- OpenAI API key
+- Supabase account and project
 
-1. **Open the chatbot**: Simply open `index.html` in any modern web browser
-2. **Start chatting**: Type your message in the input field
-3. **Send messages**: Click the send button or press Enter
-4. **View responses**: The bot will respond with contextually appropriate messages
+### Installation
 
-## Response Categories
+1. Clone or download this repository
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-The chatbot recognizes different types of messages and responds accordingly:
+3. Set up your environment variables:
+   - Open the `.env` file
+   - Replace `your_openai_api_key_here` with your actual OpenAI API key
+   - Replace `your_supabase_project_url_here` with your Supabase project URL
+   - Replace `your_supabase_service_role_key_here` with your Supabase service role key
+   - Save the file
 
-- **Greetings**: "hello", "hi", "hey" → Friendly welcome messages
-- **Questions**: Messages with "?", "what", "how", "why" → Helpful responses
-- **Thanks**: "thank", "thanks" → Appreciative responses
-- **Default**: All other messages → General conversational responses
+4. Start the server:
+   ```bash
+   npm start
+   ```
+   
+   Or for development with auto-restart:
+   ```bash
+   npm run dev
+   ```
 
-## Customization
+5. Open your browser and navigate to `http://localhost:3000`
 
-You can easily customize the bot responses by modifying the `botResponses` object in `script.js`:
+## API Endpoints
 
-```javascript
-// Add new response categories
-chatbot.addCustomResponse('jokes', [
-    "Your joke here",
-    "Another joke here"
-]);
+- `POST /api/chat` - Send a message and get AI response
+- `GET /api/conversation/:sessionId` - Get conversation history
+- `DELETE /api/conversation/:sessionId` - Clear conversation
+- `GET /api/sessions` - Get all active sessions
+- `GET /api/health` - Health check
+
+## Supabase Database Setup
+
+1. Create a new Supabase project at [supabase.com](https://supabase.com)
+2. In your Supabase dashboard, go to the SQL Editor
+3. Create the conversations table with this SQL:
+
+```sql
+CREATE TABLE conversations (
+  id BIGSERIAL PRIMARY KEY,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  conversation_id TEXT UNIQUE NOT NULL,
+  messages JSONB NOT NULL DEFAULT '[]'::jsonb
+);
+
+-- Create an index for faster lookups
+CREATE INDEX idx_conversations_conversation_id ON conversations(conversation_id);
 ```
+
+4. Get your project URL and service role key from Settings > API
+
+## Configuration
+
+The server can be configured using environment variables in the `.env` file:
+
+- `OPENAI_API_KEY` - Your OpenAI API key (required)
+- `SUPABASE_URL` - Your Supabase project URL (required)
+- `SUPABASE_SERVICE_ROLE_KEY` - Your Supabase service role key (required)
+- `PORT` - Server port (default: 3000)
+
+## Conversation Storage
+
+Conversations are stored in Supabase with the following structure:
+
+**Database Table: `conversations`**
+- `id` - Auto-incrementing primary key
+- `created_at` - Timestamp when conversation was created
+- `conversation_id` - Unique session identifier
+- `messages` - JSONB array of message objects
+
+**Message Structure:**
+```javascript
+{
+  "role": "system|user|assistant",
+  "content": "Message content"
+}
+```
+
+**Example Database Record:**
+```json
+{
+  "id": 1,
+  "created_at": "2024-01-01T00:00:00.000Z",
+  "conversation_id": "abc123def456",
+  "messages": [
+    { "role": "system", "content": "You are a Macintosh assistant..." },
+    { "role": "user", "content": "Hello!" },
+    { "role": "assistant", "content": "Greetings! How may I assist?" }
+  ]
+}
+```
+
+## Error Handling
+
+The application includes comprehensive error handling for:
+- Invalid API keys
+- Quota exceeded
+- Network errors
+- Server errors
 
 ## Browser Compatibility
 
-- ✅ Chrome (recommended)
-- ✅ Firefox
-- ✅ Safari
-- ✅ Edge
-- ✅ Mobile browsers
-
-## No Dependencies
-
-This chatbot is built with pure vanilla technologies:
-- No frameworks required
-- No build process needed
-- No external dependencies
-- Works offline
-
-## Future Enhancements
-
-- Integration with AI APIs for dynamic responses
-- User authentication and chat history
-- File sharing capabilities
-- Voice input/output
-- Multi-language support
+This project works best in modern browsers that support:
+- CSS Grid and Flexbox
+- ES6 JavaScript features
+- CSS animations
+- Fetch API
 
 ## License
 
-This project is open source and available under the MIT License.
+MIT License
